@@ -1,12 +1,12 @@
 {
-    "name": "y",
+    "name": "sand",
     "scoreParams": {
         "knee": 100,
         "offset": 0,
         "polarity": "normal" 
     },
-    "defaultValue": 5,
-    "homeButton": "testbtn3",
+    "defaultValue": 0,
+    "homeButton": "sandbtn",
     "unlockCondition": "1",
-    "granularity": 0.05
+    "type": "I"
 }

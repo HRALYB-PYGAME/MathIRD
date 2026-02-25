@@ -11,7 +11,7 @@
             "name": "term",
             "condition": "1",
             "expressions": [
-                "x+=packetsInTransit[]"
+                "x+=isUnlocked[B:testbtn2]"
             ]
         },
         {

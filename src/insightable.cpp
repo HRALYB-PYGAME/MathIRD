@@ -23,6 +23,8 @@ void DisplayChunk::printChunk(){
         case DisplayType::WordGap:
             std::cout << "WordGap (" << scalar << ")\n";
             break;
+        default:
+            Log::warn("DisplayType not handled in \"insightable.cpp\\printChunk\" function");
     }
 }
 

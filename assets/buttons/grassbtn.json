@@ -1,0 +1,19 @@
+{
+    "name": "grassbtn",
+    "displayStates": [  
+        {
+            "text": "G: {grass}"
+        }
+    ],
+    "position": { "row": 2, "col": 0 },
+    "terms": [
+        {
+            "name": "reclaimation",
+            "condition": "sand?>=1",
+            "expressions": [
+                "sand-=1",
+                "grass+=1"
+            ]
+        }
+    ]
+}

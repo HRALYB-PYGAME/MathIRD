@@ -91,7 +91,7 @@ class Token{
         Token(double val): type(TokenType::Constant), value(val) {};
         Token(std::string name, TokenType type): type(type), value(name) {};
         Token(Operand oper): type(TokenType::Operand), value(oper) {};
-        void print();
+        std::string print();
         bool isValue() {if (type == TokenType::Constant || type == TokenType::Variable) return true; return false;};
         TokenType getType() {return type;};
         double getValueAsDouble() {return std::get<double>(value);};
@@ -215,6 +215,6 @@ static const std::unordered_map<std::string, Token> tokenMap {
     {"false", Token(0)}
 };
 
-void printOperand(Operand oper);
+std::string printOperand(Operand oper);
 
 #endif

@@ -1,0 +1,19 @@
+{
+    "name": "sandbtn",
+    "displayStates": [  
+        {
+            "text": "S: {sand}"
+        }
+    ],
+    "position": { "row": 1, "col": 0 },
+    "terms": [
+        {
+            "name": "desertify",
+            "condition": "grass?>=1",
+            "expressions": [
+                "sand+=1",
+                "grass-=1"
+            ]
+        }
+    ]
+}

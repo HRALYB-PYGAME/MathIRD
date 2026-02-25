@@ -6,7 +6,6 @@
 #include <filesystem>
 #include "../libs/json/json.hpp"
 #include <fstream>
-#include <iostream>
 
 using json = nlohmann::json;
 
@@ -24,6 +23,8 @@ std::unordered_map<std::string, Button>   Defs::btns;
 std::unordered_map<std::string, Process>  Defs::procs;
 
 void Defs::addVariable(Variable var){
+    if (vars.find(var.getName()) != vars.end())
+        Log::warnHigh("Multiple definitions of variable \"" + var.getName() + "\"");
     vars.insert_or_assign(var.getName(), std::move(var));
 }
 
@@ -37,7 +38,7 @@ Variable* Defs::getVariable(std::string name){
 
 void Defs::addButton(Button btn){
     if (btns.find(btn.getName()) != btns.end())
-        Log::warn("Multiple definitions of button \"" + btn.getName() + "\"");
+        Log::warnHigh("Multiple definitions of button \"" + btn.getName() + "\"");
     btns.insert_or_assign(btn.getName(), std::move(btn));
 }
 
@@ -50,7 +51,7 @@ Button* Defs::getButton(std::string name){
 
 void Defs::addProcess(Process proc){
     if (procs.find(proc.getName()) != procs.end())
-        Log::warn("Multiple definitions of process \"" + proc.getName() + "\"");
+        Log::warnHigh("Multiple definitions of process \"" + proc.getName() + "\"");
     procs.insert_or_assign(proc.getName(), std::move(proc));
 }
 
@@ -125,11 +126,13 @@ void Defs::loadButtons(std::string path){
                 if (!t.contains("name")) 
                     Log::error("Missing required field \"terms.name\"");
                 if (!t.contains("expressions"))
-                    Log::error("Missing required field \"terms.expressions\"");
+                    Log::error("Missing required field \"terms[" + t["name"].dump() + "].expressions\"");
                 Term term(t["name"]);
                 if (!t.contains("condition"))
-                    Log::warn("Missing field \"terms.condition\", defaulting to \"1\"");
+                    Log::warn("Missing field \"terms[" + t["name"].dump() + "].condition\" of term, defaulting to \"1\"");
                 Expression condition = construct(tokenize(t.value("condition", "1")));
+                if (condition.expr->isConstantValue(0))
+                    Log::warn("Field \"terms[\"" + t["name"].dump() + "\"].condition is always false");
                 condition.normalize();
                 term.setCondition(std::move(condition.expr));
                 for(const auto& expr : t["expressions"]){
@@ -137,13 +140,13 @@ void Defs::loadButtons(std::string path){
                     term.addExpression(std::move(expression)); // problem
                 }
                 if (t["expressions"].size() == 0)
-                    Log::warn("Unspecified field \"terms.name\"");
+                    Log::warnHigh("Unspecified field \"terms[" + t["name"].dump() + "].expressions\"");
                 LOG("before adding new term\n");
                 button.addTerm(std::make_unique<Term>(std::move(term)));
             }
         }
         else
-            Log::warn("Missing field \"terms\"");
+            Log::warnHigh("Missing field \"terms\"");
 
         LOG("button loading, terms");
 
@@ -158,7 +161,7 @@ Polarity stringToPolarity(std::string polarity){
     if (polarity == "inverted") return Polarity::Inverted;
     if (polarity == "absolute") return Polarity::Absolute;
     if (polarity == "neutral") return Polarity::Neutral;
-    Log::warn("Invalid value for \"polarity\": " + polarity + ", defaulting to \"neutral\", expected \"absolute\", \"inverted\", \"neutral\" or \"normal\"");
+    Log::warnHigh("Invalid value for \"polarity\": " + polarity + ", defaulting to \"neutral\", expected \"absolute\", \"inverted\", \"neutral\" or \"normal\"");
     return Polarity::Neutral;
 }
 
@@ -248,7 +251,7 @@ void Defs::loadVariables(std::string path, std::unordered_map<std::string, std::
         if (var.getType() == VariableType::Enum){
             for(auto state : j["states"]){
                 if (var.doesStateExist(state))
-                    Log::warn("State \"" + state.dump() + "\" already exists");
+                    Log::warnHigh("State \"" + state.dump() + "\" already exists");
                 var.addState(state);
             }
         }
@@ -285,6 +288,8 @@ void Defs::loadProcesses(std::string path){
             auto& cond = j["startCondition"];
             Expression condition = construct(tokenize(cond));
             condition.normalize();
+            if (condition.expr->isConstantValue(0))
+                Log::warnHigh("Field \"startCondition\" is always false");
             process.setStartCondition(std::move(condition.expr));
         }
         else{
@@ -295,12 +300,16 @@ void Defs::loadProcesses(std::string path){
             auto& cond = j["endCondition"];
             Expression condition = construct(tokenize(cond));
             condition.normalize();
+            if (!condition.expr->isConstantValue(0))
+                Log::warnHigh("Field \"endCondition\" is always true");
             process.setEndCondition(std::move(condition.expr));
         }
         else{
             std::string cond = "!(" + j["startCondition"].dump() + ")";
             Expression condition = construct(tokenize(cond));
             condition.normalize();
+            if (!condition.expr->isConstantValue(0))
+                Log::warnHigh("Field \"endCondition\" is always true");
             process.setEndCondition(std::move(condition.expr));
             Log::warn("Missing field \"endCondition\", defaulting to !(startCondition)");
         }
@@ -331,12 +340,12 @@ void Defs::loadProcesses(std::string path){
                     term.addExpression(std::move(expression)); // problem
                 }
                 if (t["expressions"].size() == 0)
-                    Log::warn("Unspecified field \"terms.name\"");
+                    Log::warnHigh("Unspecified field \"terms.expressions\"");
                 process.addTerm(std::make_unique<Term>(std::move(term)));
             }
         }
         else
-            Log::warn("Missing field \"terms\"");
+            Log::warnHigh("Missing field \"terms\"");
 
         Defs::addProcess(std::move(process));
 
@@ -345,19 +354,24 @@ void Defs::loadProcesses(std::string path){
 }
 
 void Defs::linkVariableHomeButtons(std::unordered_map<std::string, std::string>& linkerMap){
+    Log::setContext("linking");
     LOG("utils.cpp\tlinkVariableHomeButtons() FUNCTION BEG.");
     for(auto [varName, btnName] : linkerMap){
         Button* btn = getButton(btnName);
         if (btn != nullptr){
             LOG("utils.cpp\tlinkVariableHomeButtons() " << varName << "linked to (" << btnName << ").");
             Variable* var = getVariable(varName);
-            if (var != nullptr) var->setHomeButton(*btn);
+            if (var == nullptr)
+                Log::error("Variable " + varName + " undefined");
+            var->setHomeButton(*btn);
         }
-        else LOG("utils.cpp\tlinkVariableHomeButtons() Button specified in " << varName << "s config doesnt exist (" << btnName << ").");
+        else Log::error("Button " + btnName + " undefined");
     }
+    Log::info("Succesfully linked");
 }
 
 void Defs::bind(){
+    Log::setContext("binding");
     for(auto& [varName, var] : vars){
         var.bind();
     }
@@ -368,44 +382,35 @@ void Defs::bind(){
         proc.bind();
     }
 
-    LOG("binded");
-
     for(auto& [btnName, btn] : btns){
         btn.updateTermsSets();
     }
-
-    LOG("updated button terms sets");
     
     for(auto& [procName, proc] : procs){
         proc.updateTermsSets();
     }
 
-    LOG("sets updated");
+    Log::info("Succesfully binded");
 }
 
 Insightable* Defs::getTarget(std::string targetPath){
     size_t colonPos = targetPath.find(':');
-    if (colonPos == std::string::npos) return nullptr;
-    std::cout << "colon found\n";
+    if (colonPos == std::string::npos)
+        Log::error("Target " + targetPath + ", is missing \":\"");
 
     char prefix = targetPath[0];
-    std::cout << "prefix: " << prefix << "\n";
     targetPath = targetPath.substr(colonPos + 1);
-    std::cout << "new targetpath: " << targetPath << "\n";
 
     size_t dotPos = targetPath.find('.');
     std::string parentName = targetPath.substr(0, dotPos);
-    std::cout << "parentName: " << parentName << "\n";
     std::string childName = (dotPos != std::string::npos) ? targetPath.substr(dotPos + 1) : "";
-    std::cout << "childName: " << childName << "\n";
 
     Insightable* parent = nullptr;
     if (prefix == 'P') parent = getProcess (parentName);
-    if (prefix == 'B') parent = getButton  (parentName);
-    if (prefix == 'V') parent = getVariable(parentName);
+    else if (prefix == 'B') parent = getButton  (parentName);
+    else if (prefix == 'V') parent = getVariable(parentName);
+    else Log::error("Invalid prefix " + std::to_string(prefix) + ", expected \"P\", \"B\" or \"V\"");
     if (!parent) return nullptr;
-
-    std::cout << "parent found\n";
 
     if (!childName.empty()){
         return parent->getTerm(childName);
@@ -415,27 +420,4 @@ Insightable* Defs::getTarget(std::string targetPath){
 
 double getDistance(ButtonPosition start, ButtonPosition end){
     return sqrt(pow(start.row - end.row, 2) + pow(start.col - end.col, 2));
-}
-
-void Log::error(const std::string& message) {
-    std::cerr 
-    << "\033[31m" << std::left << std::setw(typeWidth)
-    << "[ERROR] "
-    << std::left << std::setw(pathWidth) <<
-    currentFile << message << "\033[0m" << std::endl;
-    std::exit(EXIT_FAILURE);
-}
-
-void Log::warn(const std::string& message) {
-    std::cout << "\033[33m" << std::left << std::setw(typeWidth)
-    << "[ERROR] "
-    << std::left << std::setw(pathWidth) <<
-    currentFile << message << "\033[0m" << std::endl;
-}
-
-void Log::info(const std::string& message) {
-    std::cout << "\033[32m" << std::left << std::setw(typeWidth)
-    << "[ERROR] "
-    << std::left << std::setw(pathWidth) <<
-    currentFile << message << "\033[0m" << std::endl;
 }

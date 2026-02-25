@@ -49,6 +49,8 @@ struct Node : public Insightable{
 
     virtual bool isConstant(GameState& gameState) = 0;
     virtual bool isConstantValue(GameState& gameState, double val) = 0;
+    virtual bool isConstant() = 0;
+    virtual bool isConstantValue(double val) = 0;
     virtual bool isRangeObject() = 0;
     virtual bool containEnumLikeVariable() const = 0;
     virtual NodeType getType() = 0;
@@ -83,6 +85,8 @@ struct ConstantNode : Node{
 
     bool isConstant([[maybe_unused]] GameState& gameState) override {return true;};
     bool isConstantValue([[maybe_unused]] GameState& gameState, double val) override;
+    bool isConstant() override {return true;};
+    bool isConstantValue(double val) override {return this->val == val;};
     bool isRangeObject() override {return false;};
     bool containEnumLikeVariable() const override {return false;};
     NodeType getType() override { return NodeType::Constant;};
@@ -133,6 +137,8 @@ struct VariableNode : Node{
 
     bool isConstant(GameState& gameState) override;
     bool isConstantValue(GameState& gameState, double val) override;
+    bool isConstant() override {return false;};
+    bool isConstantValue(double val) override {return false;};
     bool isRangeObject() override {if (varName == "_R" or varName == "_NR") return true; return false;};
     bool containEnumLikeVariable() const override;
     NodeType getType() override { return NodeType::Variable;};
@@ -173,6 +179,8 @@ struct OperandNode : public Node{
 
     bool isConstant(GameState& gameState) override;
     bool isConstantValue(GameState& gameState, double val) override;
+    bool isConstant() override;
+    bool isConstantValue(double val) override;
     bool isRangeObject() override {if (left->isRangeObject() || right->isRangeObject()) return true; return false;};
     bool containEnumLikeVariable() const override;
     NodeType getType() override { return NodeType::Operand;};
@@ -223,6 +231,8 @@ struct FunctionNode : public Node{
 
     bool isConstant(GameState& GameState) override { return false; };
     bool isConstantValue(GameState& gameState, double val) override { return false; };
+    bool isConstant() override {return false;};
+    bool isConstantValue(double val) override {return false;};
     bool isRangeObject() override { return false; };
     bool containEnumLikeVariable() const override { return false; };
     NodeType getType() override { return NodeType::Function; };

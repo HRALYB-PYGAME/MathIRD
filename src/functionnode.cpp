@@ -72,25 +72,23 @@ void FunctionNode::bind(){
     auto it = functions.find(name); 
     target = nullptr;
     if (it == functions.end()){
-        LOG("function doesnt exist");
-        return; // function doesnt exist
+        Log::error("Unknown function " + name);
     }
     if (args.size() < it->second.minArgC || args.size() > it->second.maxArgC){
-        LOG("invalid arg count");
-        return; // invalid arg count
+        if (it->second.minArgC == it->second.maxArgC)
+            Log::error("Invalid argument count for " + name + "[]: expected " + std::to_string(it->second.maxArgC) + ", got " + std::to_string(args.size()));
+        Log::error("Invalid argument count for " + name + "[]: expected " + std::to_string(it->second.minArgC) + "-" + std::to_string(it->second.maxArgC) + ", got " + std::to_string(args.size()));
     }
     if (!it->second.bindable){
         LOG("not bindable returning");
         return;
     }
     if (args.size() == 0){
-        LOG("bindables need atleast one argument");
-        return; // for bindable atleast one char
+        Log::error("Invalid argument count for " + name + "[]: expected >1, got " + std::to_string(args.size()));
     }
     target = Defs::getTarget(args[0]);
     if (target == nullptr){
-        LOG("target is null");
-        return; // invalid target
+        Log::error("Invalid target: \"" + args[0] + "\"");
     }
 }
 

@@ -123,6 +123,8 @@ void drawInsight(const std::vector<DisplayLine>& lines, Vector2 startPos, GameSt
                     currWordGap = wordGap*chunk.scalar;
                     break;
                 }
+                default:
+                    Log::warn("DisplayType not handled in \"main.cpp\\drawInsight\" function");
             }
         }
         cursor.y += 25;
@@ -152,7 +154,7 @@ void updateProcesses(GameState& gameState){
     while(!calendar.empty() && calendar.back().time < gameState.getInGameTime()){
         auto& entry = calendar.back();
         switch(entry.type){
-            case CalendarEntryType::ProcessTick:
+            case CalendarEntryType::ProcessTick: {
                 std::string processName = entry.process->getName();
                 auto packets = gameState.generatePackets(entry.process, ButtonPosition(0, 5));
                 gameState.sendPackets(packets);
@@ -162,6 +164,10 @@ void updateProcesses(GameState& gameState){
                     double interval = entry.process->getInterval(gameState);
                     gameState.addNewProcessEvent(entry.process, interval);
                 }
+                break;
+            }
+            default:
+                Log::warn("CalendarEntryType not handled in \"main.cpp\\updateProcesses\" function");
                 break;
         }
 
@@ -185,7 +191,6 @@ void drawPackets(GameState& gameState){
 
 int main(int argc, char** argv){
     // var to btn
-    
     //return 0;
 
     InitWindow(800, 450, "MathIRD");
@@ -196,11 +201,11 @@ int main(int argc, char** argv){
     std::unordered_map<std::string, std::string> linkerMap;
     Defs::loadVariables("assets/variables", linkerMap);
     
-    Defs::loadButtons("assets/simplebuttons");
+    Defs::loadButtons("assets/buttons");
     
     Defs::linkVariableHomeButtons(linkerMap);
 
-    Defs::loadProcesses("assets/simpleprocesses");
+    Defs::loadProcesses("assets/processes");
 
     LOG("loaded binding is next");
     Defs::bind();

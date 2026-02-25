@@ -1,0 +1,12 @@
+{
+    "name": "level",
+    "scoreParams": {
+        "knee": 20,
+        "offset": 0,
+        "polarity": "normal" 
+    },
+    "defaultValue": 0,
+    "homeButton": "levelbtn",
+    "unlockCondition": "1",
+    "type": "I"
+}

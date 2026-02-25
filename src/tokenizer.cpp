@@ -1,117 +1,34 @@
 #include "tokenizer.hpp"
 
-void Token::print(){
+std::string Token::print(){
     std::string flags = "";
     switch(this->type){
-        case TokenType::Constant:
-            std::cout << "Token Type: Constant (" << std::get<double>(this->value) << ")\n";
-            break;
-        case TokenType::Operand:
-            std::cout << "Token Type: Operand ";
-            switch(std::get<Operand>(this->value)){
-                case Operand::Add:
-                    std::cout << "(+)" << std::endl;
-                    break;
-                case Operand::Subtract:
-                    std::cout << "(-)" << std::endl;
-                    break;
-                case Operand::Multiply:
-                    std::cout << "(*)" << std::endl;
-                    break;
-                case Operand::Divide:
-                    std::cout << "(/)" << std::endl;
-                    break;
-                case Operand::AddAssign:
-                    std::cout << "(+=)" << std::endl;
-                    break;
-                case Operand::SubAssign:
-                    std::cout << "(-=)" << std::endl;
-                    break;
-                case Operand::MulAssign:
-                    std::cout << "(*=)" << std::endl;
-                    break;
-                case Operand::DivAssign:
-                    std::cout << "(/=)" << std::endl;
-                    break;
-                case Operand::Modulo:
-                    std::cout << "(%)" << std::endl;
-                    break;
-                case Operand::Equal:
-                    std::cout << "(==)" << std::endl;
-                    break;
-                case Operand::NotEqual:
-                    std::cout << "(!=)" << std::endl;
-                    break;
-                case Operand::Less:
-                    std::cout << "(<)" << std::endl;
-                    break;
-                case Operand::Greater:
-                    std::cout << "(>)" << std::endl;
-                    break;
-                case Operand::LessOrEqual:
-                    std::cout << "(<=)" << std::endl;
-                    break;
-                case Operand::GreaterOrEqual:
-                    std::cout << "(>=)" << std::endl;
-                    break;
-                case Operand::And:
-                    std::cout << "(&&)" << std::endl;
-                    break;
-                case Operand::Or:
-                    std::cout << "(||)" << std::endl;
-                    break;
-                case Operand::Not:
-                    std::cout << "(!)" << std::endl;
-                    break;
-                case Operand::Neg:
-                    std::cout << "(neg)" << std::endl;
-                    break;
-                case Operand::Abs:
-                    std::cout << "(abs)" << std::endl;
-                    break;
-                case Operand::Max:
-                    std::cout << "(max)" << std::endl;
-                    break;
-                case Operand::Min:
-                    std::cout << "(min)" << std::endl;
-                    break;
-                case Operand::Assign:
-                    std::cout << "(=)" << std::endl;
-                    break;
-                case Operand::LeftPar:
-                    std::cout << "('(')" << std::endl;
-                    break;
-                case Operand::RightPar:
-                    std::cout << "(')')" << std::endl;
-                    break;
-                case Operand::Power:
-                    std::cout << "(^)" << std::endl;
-                    break;
-                case Operand::If:
-                    std::cout << "(if)" << std::endl;
-                    break;
-                case Operand::NoOperand:
-                    std::cout << "(?)" << std::endl;
-                    break;
-            }
-            break;
-        case TokenType::Variable:
+        case TokenType::Constant: {
+            return "Token Type: Constant (" + std::to_string(std::get<double>(this->value)) + ")";
+        }
+        case TokenType::Operand: {
+            auto oper = std::get<Operand>(this->value);
+            return "Token Type: Operand " + printOperand(oper);
+        }
+        case TokenType::Variable: {
             flags.clear();
             if (isSoft()) flags += "Soft ";
             if (isFluid()) flags += "Fluid ";
             if (isConstant()) flags += "Constant ";
             if (isReal()) flags += "Real ";
-            std::cout << "Token Type: " << flags << "Variable (" << std::get<std::string>(this->value) << ")\n";
-            break;
-        case TokenType::VariableLock:
-            std::cout << "Token Type: VariableLock (" << std::get<std::string>(this->value) << ")\n";
-            break;
-        case TokenType::Function:
-            std::cout << "Token Type: Function: (" << std::get<std::string>(this->value) << ")\n";
-            break;
-        case TokenType::Argument:
-            std::cout << "Token Type: Argument: (" << std::get<std::string>(this->value) << ")\n";
-            break;
+            return "Token Type: " + flags + "Variable (" + std::get<std::string>(this->value) + ")";
+        }
+        case TokenType::VariableLock: {
+            return "Token Type: VariableLock (" + std::get<std::string>(this->value) + ")";
+        }
+        case TokenType::Function: {
+            return "Token Type: Function: (" + std::get<std::string>(this->value) + ")";
+        }
+        case TokenType::Argument: {
+            return "Token Type: Argument: (" + std::get<std::string>(this->value) + ")";
+        }
+        default:
+            Log::warn("TokenType not handled in \"tokenizer.cpp\\print\" function");
     }
 }
 
@@ -173,6 +90,8 @@ std::string stateExplanation(TokenizeState state){
         return "CurlyBracket";
     case TokenizeState::Function:
         return "Function";
+    default:
+        Log::warn("TokenizeState not handled in \"tokenizer.cpp\\stateExplanation\" function");
     }
 
     return "UnknownState";
@@ -224,13 +143,24 @@ std::vector<Token> tokenize(std::string text){
             else if (tokenMap.count(std::to_string(c))){
                 tokens.push_back(tokenMap.at(std::to_string(c)));
             }
+            else if (c != ' ') {
+                Log::error("Invalid character \"" + std::string{c} + "\"");
+            }
             break;
         case TokenizeState::Constant:
             if (isNumber(c) || c == '.'){
                 acc += c;
             }
             else{
-                tokens.push_back(Token(stod(acc)));
+                try{
+                    tokens.push_back(Token(stod(acc)));
+                }
+                catch (std::invalid_argument& e){
+                    Log::error("\""+ acc + "\" is not a number");
+                }
+                catch (std::out_of_range& e){
+                    Log::error("\"" + acc + "\" is out of range for a double");
+                }
                 state = TokenizeState::Empty;
                 acc.clear();
                 i--;
@@ -249,6 +179,9 @@ std::vector<Token> tokenize(std::string text){
             else if (c == ','){
                 tokens.push_back(Token(acc, TokenType::Argument));
                 acc.clear();
+            }
+            else if (!isspace(c)){
+                Log::error("Invalid character \"" + std::string{c} + "\" after a function argument \"" + acc + "\"");
             }
             break;
         case TokenizeState::Variable:
@@ -279,6 +212,9 @@ std::vector<Token> tokenize(std::string text){
                         acc.pop_back();
                     }
 
+                    if (flags.constant && flags.real)
+                        Log::warn("Variable shouldnt be marked as both \"Constant\" and \"Real\". \"Constant\" flag will be ignored");
+
                     Token varToken(acc, TokenType::Variable);
                     varToken.setFlags(flags);
                     tokens.push_back(varToken);
@@ -291,14 +227,17 @@ std::vector<Token> tokenize(std::string text){
         case TokenizeState::CurlyBracket:
             if (c == '_' || isLetter(c) || (isNumber(c) && !acc.empty()))
                 acc += c;
-            if (c == ',' && !acc.empty()){
+            else if (c == ',' && !acc.empty()){
                 tokens.push_back(Token(acc, TokenType::VariableLock));
                 acc.clear();
             }
-            if (c == '}'){
+            else if (c == '}'){
                 if (!acc.empty()) tokens.push_back(Token(acc, TokenType::VariableLock));
                 acc.clear();
                 state = TokenizeState::Empty;
+            }
+            else if(!isspace(c)){
+                Log::error("Invalid character \"" + std::string{c} + "\" inside curly brackets");
             }
             break;
         case TokenizeState::Plus:
@@ -432,10 +371,17 @@ std::vector<Token> tokenize(std::string text){
                 i--;
             }
             break;
+        default:
+            Log::error("TokenizeState not handled in \"tokenize\" function");
         }
         
     }
     LOG("tokenizer returning tokens");
+
+    for(auto token : tokens){
+        token.print();
+    }
+
     return tokens;
 }
 
@@ -475,91 +421,93 @@ Operand getInverseOperand(Operand oper){
     return oper;
 }
 
-void printOperand(Operand oper){
+std::string printOperand(Operand oper){
     switch(oper){
         case Operand::Add:
-            std::cout << "(+)" << std::endl;
+            return "(+)";
             break;
         case Operand::Subtract:
-            std::cout << "(-)" << std::endl;
+            return "(-)";
             break;
         case Operand::Multiply:
-            std::cout << "(*)" << std::endl;
+            return "(*)";
             break;
         case Operand::Divide:
-            std::cout << "(/)" << std::endl;
+            return "(/)";
             break;
         case Operand::AddAssign:
-            std::cout << "(+=)" << std::endl;
+            return "(+=)";
             break;
         case Operand::SubAssign:
-            std::cout << "(-=)" << std::endl;
+            return "(-=)";
             break;
         case Operand::MulAssign:
-            std::cout << "(*=)" << std::endl;
+            return "(*=)";
             break;
         case Operand::DivAssign:
-            std::cout << "(/=)" << std::endl;
+            return "(/=)";
             break;
         case Operand::Modulo:
-            std::cout << "(%)" << std::endl;
+            return "(%)";
             break;
         case Operand::Equal:
-            std::cout << "(==)" << std::endl;
+            return "(==)";
             break;
         case Operand::NotEqual:
-            std::cout << "(!=)" << std::endl;
+            return "(!=)";
             break;
         case Operand::Less:
-            std::cout << "(<)" << std::endl;
+            return "(<)";
             break;
         case Operand::Greater:
-            std::cout << "(>)" << std::endl;
+            return "(>)";
             break;
         case Operand::LessOrEqual:
-            std::cout << "(<=)" << std::endl;
+            return "(<=)";
             break;
         case Operand::GreaterOrEqual:
-            std::cout << "(>=)" << std::endl;
+            return "(>=)";
             break;
         case Operand::And:
-            std::cout << "(&&)" << std::endl;
+            return "(&&)";
             break;
         case Operand::Or:
-            std::cout << "(||)" << std::endl;
+            return "(||)";
             break;
         case Operand::Not:
-            std::cout << "(!)" << std::endl;
+            return "(!)";
             break;
         case Operand::Neg:
-            std::cout << "(neg)" << std::endl;
+            return "(neg)";
             break;
         case Operand::Abs:
-            std::cout << "(abs)" << std::endl;
+            return "(abs)";
             break;
         case Operand::Max:
-            std::cout << "(max)" << std::endl;
+            return "(max)";
             break;
         case Operand::Min:
-            std::cout << "(min)" << std::endl;
+            return "(min)";
             break;
         case Operand::Assign:
-            std::cout << "(=)" << std::endl;
+            return "(=)";
             break;
         case Operand::LeftPar:
-            std::cout << "('(')" << std::endl;
+            return "('(')";
             break;
         case Operand::RightPar:
-            std::cout << "(')')" << std::endl;
+            return "(')')";
             break;
         case Operand::Power:
-            std::cout << "(^)" << std::endl;
+            return "(^)";
             break;
         case Operand::If:
-            std::cout << "(if)" << std::endl;
+            return "(if)";
             break;
         case Operand::NoOperand:
-            std::cout << "(?)" << std::endl;
+            return "(?)";
             break;
+        default:
+            Log::warn("Operand not handled in \"tokenizer.cpp\\printOperand\" function");
     }
 }

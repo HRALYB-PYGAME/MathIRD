@@ -14,6 +14,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
+#include <iomanip>
 #include "raylib.h"
 
 #define RANDOM_MAX (double)0xFFFFFFFFFFFFFFFFULL
@@ -25,20 +26,44 @@ class Button;
 class Process;
 class Insightable;
 
-inline namespace Log {
-    static std::string currentFile = "Unknown";
-    const int typeWidth = 10;
-    const int pathWidth = 40;
+namespace Log {
+    inline static std::string currentFile = "Unknown";
+    inline constexpr int typeWidth = 10;
+    inline constexpr int pathWidth = 40;
 
-    void setContext(const std::string& path) {
+    inline void setContext(const std::string& path) {
         currentFile = path;
-    };
+    }
     
-    void error(const std::string& message);
+    inline void error(const std::string& message) {
+        std::cerr 
+        << "\033[31m" << std::left << std::setw(typeWidth)
+        << "[ERROR] "
+        << std::left << std::setw(pathWidth) <<
+        currentFile << message << "\033[0m" << std::endl;
+        std::exit(EXIT_FAILURE);
+    }
+    
+    inline void warnHigh(const std::string& message) {
+        std::cout << "\033[38;5;208m" << std::left << std::setw(typeWidth)
+        << "[WARN!] "
+        << std::left << std::setw(pathWidth) <<
+        currentFile << message << "\033[0m" << std::endl;
+    }
 
-    void warn(const std::string& message);
+    inline void warn(const std::string& message) {
+        std::cout << "\033[33m" << std::left << std::setw(typeWidth)
+        << "[WARN] "
+        << std::left << std::setw(pathWidth) <<
+        currentFile << message << "\033[0m" << std::endl;
+    }
 
-    void info(const std::string& message);
+    inline void info(const std::string& message) {
+        std::cout << "\033[32m" << std::left << std::setw(typeWidth)
+        << "[INFO] "
+        << std::left << std::setw(pathWidth) <<
+        currentFile << message << "\033[0m" << std::endl;
+    }
 }
 
 std::string formatDouble(double val, bool includeSign=false);

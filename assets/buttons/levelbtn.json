@@ -1,0 +1,18 @@
+{
+    "name": "levelbtn",
+    "displayStates": [  
+        {
+            "text": "L: {level}"
+        }
+    ],
+    "position": { "row": 0, "col": 0 },
+    "terms": [
+        {
+            "name": "increase level",
+            "condition": "1",
+            "expressions": [
+                "level+=1"
+            ]
+        }
+    ]
+}

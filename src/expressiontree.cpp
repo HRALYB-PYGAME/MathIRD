@@ -4,8 +4,12 @@
 using namespace std::string_literals;
 
 void createSubtree(std::stack<std::unique_ptr<Node>>& nodeStack, Operand oper){
+    if (oper == Operand::NoOperand)
+        Log::error("Unknown operand");
     if (nodeStack.empty()) {
-        LOG("CRITICAL ERROR: Stack empty before popping right child!");
+        if (isUnary(oper))
+            Log::error("Expected an expression after " + printOperand(oper));
+        Log::error("Expected an expression before " + printOperand(oper));
         return; 
     }
     
@@ -14,9 +18,7 @@ void createSubtree(std::stack<std::unique_ptr<Node>>& nodeStack, Operand oper){
     std::unique_ptr<Node> leftChild = nullptr;
     if (!isUnary(oper)){
         if (nodeStack.empty()) {
-            LOG("CRITICAL ERROR: Stack empty before popping left child for binary op!");
-            // Safety: Put the right child back or handle the error
-            nodeStack.push(std::move(rightChild));
+            Log::error("Expected an expression after " + printOperand(oper));
             return;
         }
         leftChild = std::move(nodeStack.top()); nodeStack.pop();

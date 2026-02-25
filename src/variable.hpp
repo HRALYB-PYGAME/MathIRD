@@ -33,7 +33,7 @@ enum VariableType{
     Int, // ..., -2, -1, 0, 1, 2, ...
     Percentage, // 0-1
     Enum, // 0, 1, 2, ...
-    Unkown
+    Unknown
 };
 
 ScoreParams getScoreParams(double knee, double offset, Polarity polarity);

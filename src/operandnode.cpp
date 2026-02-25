@@ -49,13 +49,30 @@ std::set<std::string> OperandNode::getBlockers(bool root) const{
 }
 
 bool OperandNode::isConstant(GameState& gameState){
-    if (this->left->isConstant(gameState) && this->right->isConstant(gameState))
+    bool lconst = left ? left->isConstant(gameState) : 1;
+    bool rconst = right ? right->isConstant(gameState) : 1;
+    if (lconst && rconst)
         return true;
     return false;
 }
 
 bool OperandNode::isConstantValue(GameState& gameState, double val){
     if (this->isConstant(gameState) && this->evaluate(gameState) == val)
+        return true;
+    return false;
+}
+
+bool OperandNode::isConstant(){
+    bool lconst = left ? left->isConstant() : 1;
+    bool rconst = right ? right->isConstant() : 1;
+    if (lconst && rconst)
+        return true;
+    return false;
+}
+
+bool OperandNode::isConstantValue(double val){
+    GameState gs;
+    if (this->isConstant() && this->evaluate(gs) == val)
         return true;
     return false;
 }
@@ -323,6 +340,7 @@ std::vector<DisplayLine> OperandNode::arithmeticalInsight(GameState& gameState, 
         line.appendLines(right->arithmeticalInsight(gameState, level+1));
         break;
     default:
+        Log::warn("Operand " + printOperand(oper) + " not handled in \"operandNode.cpp\\arithmeticalInsight\" function");
         break;
     }
     if (operSymbol != ""){
@@ -434,7 +452,7 @@ Node* OperandNode::normalize(bool negate) {
 
 double OperandNode::getProgress(GameState& gameState, int& weight) const{
     double res = evaluate(gameState);
-    printOperand(oper);
+    //printOperand(oper);
     if (res != 0){
         weight = 1;
         return 1;

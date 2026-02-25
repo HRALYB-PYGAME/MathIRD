@@ -9,7 +9,7 @@
     "terms": [
         {
             "name": "term",
-            "condition": "1",
+            "condition": "0>5",
             "expressions": [
                 "y+=x"
             ]

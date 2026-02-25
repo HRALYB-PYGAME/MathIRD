@@ -36,7 +36,10 @@ Node* VariableNode::normalize(bool negate) {
 }
 
 void VariableNode::bind(){
-    
+    auto var = Defs::getVariable(varName);
+    if (var == nullptr)
+        Log::error("Unknown variable \"" + varName + "\"");
+    this->var = var;
 }
 
 std::set<std::string> VariableNode::getBlockers(bool root) const{
@@ -56,7 +59,7 @@ bool VariableNode::isConstantValue(GameState& gameState, double val){
 }
 
 bool VariableNode::containEnumLikeVariable() const{
-    if (!var) return VariableType::Unkown;
+    if (!var) return VariableType::Unknown;
     VariableType type = var->getType();
     if (type == VariableType::Boolean || type == VariableType::Enum)
         return true;
