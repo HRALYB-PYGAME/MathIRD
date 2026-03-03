@@ -40,7 +40,7 @@ public:
     const std::vector<Expression> getExpressions(GameState& gameState) const;
 
     // Name
-    std::string getName() {return name;};
+    std::string getName() {std::cout << "getting button name\n"; return name;};
     void setName(const std::string& name) {this->name = name;};
 
     // Position

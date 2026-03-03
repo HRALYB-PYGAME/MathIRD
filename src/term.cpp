@@ -169,9 +169,13 @@ void Term::updateBlockers(){
 }
 
 bool Term::isLocked(GameState& gameState) const{
-    for (const std::string& var : dependencies){
-        if (!gameState.isVariableUnlocked(var))
-            return true;
+    std::cout << "checking if term is locked " << name << "\n";
+    
+    if (buttonParent != ""){
+        return gameState.isButtonTermUnlocked(buttonParent, name);
+    }
+    if (processParent != ""){
+        return gameState.isProcessTermUnlocked(processParent, name);
     }
     return false;
 }

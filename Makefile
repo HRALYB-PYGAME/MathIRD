@@ -1,5 +1,5 @@
 CXX = g++
-CXXFLAGS = -std=c++17 -Wall -I.libs/raylib/include
+CXXFLAGS = -std=c++17 -Wall -I.libs/raylib/include -g -O0
 # -L tells the linker where to look for the file, -Wl,-rpath tells the program where to look when it RUNS
 LDFLAGS = -L./raylib/lib -lraylib -lGL -lm -lpthread -ldl -lrt -lX11 -Wl,-rpath,./raylib/lib
 BUILD_DIR = build

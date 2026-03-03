@@ -10,6 +10,7 @@
         {
             "name": "desertify",
             "condition": "grass?>=1",
+            "unlockCondition": "0",
             "expressions": [
                 "sand+=1",
                 "grass-=1"

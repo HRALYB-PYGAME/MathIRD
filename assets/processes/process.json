@@ -1,0 +1,15 @@
+{
+    "name": "testproc",
+    "startCondition": "lux>=-4",
+    "endCondition": "vex?>=20",
+    "interval": "0.5",
+    "terms": [
+        {
+            "name": "testproc term",
+            "condition": "lux>=0",
+            "expressions": [
+                "lux-=1"
+            ]
+        }
+    ]
+}

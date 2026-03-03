@@ -1,0 +1,19 @@
+{
+    "name": "vexbtn",
+    "displayStates": [  
+        {
+            "text": "V: {vex}"
+        }
+    ],
+    "position": { "row": 1, "col": 0 },
+    "terms": [
+        {
+            "name": "desertify",
+            "condition": "lux?>=1",
+            "expressions": [
+                "vex+=1",
+                "lux-=1"
+            ]
+        }
+    ]
+}

@@ -67,10 +67,14 @@ bool VariableNode::containEnumLikeVariable() const{
 }
 
 double VariableNode::evaluate(GameState& gameState, ValueType valType) const{
+    //std::cout << "\nevaluating variable node\n";
     if (!var) return 0.0;
-    if (isReal()) return gameState.getRealValue(varName);
+    //if (isReal()) return gameState.getRealValue(varName);
+    //std::cout << "after weird isreal check\n";
     if (valType == ValueType::Real) return gameState.getRealValue(varName);
+    //std::cout << "hold up\n";
     if (valType == ValueType::Default) return var->getDefaultValue();
+    //std::cout << "waht\n";
     return gameState.getVarValue(varName);
 }
 

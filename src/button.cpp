@@ -97,7 +97,7 @@ std::vector<DisplayLine> Button::insight(GameState& gameState, int level) {
 void Button::addTerm(std::unique_ptr<Term> term){
     LOG("adding new term");
     if (term == nullptr) LOG("adding nullptr term??");
-    term->setParent(*this);
+    term->setButtonParent(name);
     LOG("parent done");
     
     LOG("sets done");
@@ -106,6 +106,7 @@ void Button::addTerm(std::unique_ptr<Term> term){
 }
 
 bool Button::isLocked(GameState& gameState) const{
+    std::cout << "checking if button is locked\n";
     for(auto& term : terms){
         if (!term->isLocked(gameState))
             return false;

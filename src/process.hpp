@@ -18,7 +18,7 @@ private:
 public:
     Process(std::string name): name(name) {};
 
-    std::string getName() {return name;};
+    std::string getName() {std::cout << "getting button name\n"; return name;};
     double getInterval(GameState& gameState) const;
 
     bool isStartConditionMet(GameState& gameState) const;

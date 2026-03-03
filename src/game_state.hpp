@@ -62,6 +62,10 @@ public:
     }
 };
 
+struct TermEntry : Entry{
+    TermEntry();
+};
+
 struct ButtonEntry : Entry {
     ButtonEntry();
 };
@@ -94,9 +98,14 @@ struct CalendarEntry{
 
 class GameState{
     private:
+        // debugging helpers
+    public:
+        ~GameState();
+    private:
         std::unordered_map<std::string, VariableEntry> variables;
         std::unordered_map<std::string, ButtonEntry> buttons;
         std::unordered_map<std::string, ProcessEntry> processes;
+        std::unordered_map<std::string, TermEntry> terms;
 
         // builtin variables
         uint64_t currentSeed;
@@ -120,6 +129,11 @@ class GameState{
         GameState(const GameState& gs) = default;
 
         double getTotalScore() const;
+
+        // Term
+        bool isButtonTermUnlocked(std::string btn, std::string name);
+        bool isProcessTermUnlocked(std::string proc, std::string name);
+        void updateTerms();
         
         // Variables
         double getVarValue(std::string name);

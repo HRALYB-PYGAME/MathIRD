@@ -1,8 +1,33 @@
 #include "game_state.hpp"
 #include <iostream>
 #include <algorithm>
+#include <execinfo.h>
 
-GameState::GameState() : currentInsight() {
+// helper to print backtrace for debugging
+static void printStackTrace(){
+    void* callstack[128];
+    int frames = backtrace(callstack, 128);
+    char** strs = backtrace_symbols(callstack, frames);
+    std::cout << "Stack trace:\n";
+    for(int i = 0; i < frames; ++i) {
+        std::cout << strs[i] << "\n";
+    }
+    free(strs);
+}
+
+GameState::GameState() : currentInsight(),
+    currentSeed(0),
+    currentTerm(),
+    currentIndex(0)
+{
+}
+
+TermEntry::TermEntry(){
+    lock();
+}
+
+
+GameState::~GameState(){
 }
 
 double GameState::getTotalScore() const{
@@ -67,6 +92,7 @@ void GameState::addVarValue(std::string name, double value){
 }
 
 void GameState::updateEntries(){
+    updateTerms();
     updateVariables();
     updateButtons();
     updateProcesses();
@@ -84,40 +110,85 @@ void GameState::updateVariables(){
     }
 }
 
+void GameState::updateTerms(){
+    for (auto& [name, entry] : terms){
+        Term* term = Defs::getTermByPath(name);
+        if (term == nullptr) continue;
+        bool tobeunlocked = true;
+        for(auto& dependency : term->getDependencies()){
+            if (!isVariableUnlocked(dependency))
+                tobeunlocked = false;
+                break;
+        }
+        if (!tobeunlocked) continue;
+        if (term->getUnlockCondition().evaluate(*this)) entry.unlock();
+    }
+}
+
 void GameState::updateButtons(){
     for (auto& [name, entry] : buttons){
+        std::cout << "\nupdateButtons processing button '" << name << "'\n";
         Button* btn = Defs::getButton(name);
 
-        if (btn == nullptr) continue;
+        if (btn == nullptr) {
+            std::cout << "  button pointer null for " << name << "\n";
+            continue;
+        }
         
-        if (!entry.isUnlocked() && !btn->isLocked(*this))
+        if (!entry.isUnlocked() && !btn->isLocked(*this)){
+            std::cout << "  unlocking button " << name << "\n";
             entry.unlock();
+        }
     }
 }
 
 void GameState::updateProcesses(){
     for (auto& [name, entry] : processes){
+        std::cout << "\nupdateProcesses processing process '" << name << "'\n";
         Process* proc = Defs::getProcess(name);
 
         if (proc == nullptr) continue;
 
-        if (!entry.isUnlocked() && !proc->isLocked(*this))
+        std::cout << "proc not null\n";
+
+        if (!entry.isUnlocked() && !proc->isLocked(*this)){
+            std::cout << "unlocking process\n";
             entry.unlock();
+        }
 
         if (!entry.isUnlocked()) return;
 
+        std::cout << "checking for running\n";
+
         if (entry.isRunning()){
+            std::cout << "checking for end\n";
             if (proc->isEndConditionMet(*this)){
+                std::cout << "stopping\n";
                 entry.stop();
             }
         }
         else{
+            std::cout << "checking for start\n";
             if (proc->isStartConditionMet(*this) && !proc->isEndConditionMet(*this)){
                 entry.start();
                 addNewProcessEvent(proc, proc->getInterval(*this));
             }
         }
     }
+}
+
+bool GameState::isButtonTermUnlocked(std::string btn, std::string name){
+    std::cout << "checking buttonterm\n";
+    std::string path = "B:"+btn+"."+name;
+    auto it = terms.find(path);
+    if (it == terms.end()) return false;
+    return it->second.isUnlocked();
+}
+bool GameState::isProcessTermUnlocked(std::string proc, std::string name){
+    std::string path = "P:"+proc+"."+name;
+    auto it = terms.find(path);
+    if (it == terms.end()) return false;
+    return it->second.isUnlocked();
 }
 
 bool GameState::isVariableUnlocked(std::string name) const{
@@ -175,6 +246,10 @@ ButtonEntry::ButtonEntry(){
 
 void GameState::addButton(Button* button){
     ButtonEntry entry;
+    for(auto& term : button->getTerms()){
+        std::string path = "B:"+button->getName()+"."+term->getName();
+        terms.insert_or_assign(path, TermEntry());
+    }
     std::string name = button->getName();
     buttons.insert({name, entry});
 }
@@ -188,6 +263,10 @@ void GameState::addButtons(){
 
 void GameState::addProcess(Process* process){
     ProcessEntry entry;
+    for(auto& term : process->getTerms()){
+        std::string path = "B:"+process->getName()+"."+term->getName();
+        terms.insert_or_assign(path, TermEntry());
+    }
     std::string name = process->getName();
     processes.insert({name, entry});
 }
@@ -204,10 +283,16 @@ void GameState::addBuiltin(){
 }
 
 void GameState::init(){
+    std::cout << "GameState::init() begin\n";
+    std::cout << "  variables size before: " << variables.size() << "\n";
     addVariables();
+    std::cout << "  after addVariables, vars size=" << variables.size() << "\n";
     addButtons();
+    std::cout << "  after addButtons, buttons size=" << buttons.size() << " terms size=" << terms.size() << "\n";
     addProcesss();
+    std::cout << "  after addProcesss, processes size=" << processes.size() << " terms size=" << terms.size() << "\n";
     addBuiltin();
+    std::cout << "GameState::init() end\n";
 }
 
 bool GameState::isButtonUnlocked(std::string name) const{
@@ -414,6 +499,7 @@ void GameState::addNewProcessEvent(Process* process, double seconds){
 }
 
 double GameState::getRealValue(std::string name) const{
+    //std::cout << "getting real value\n";
     auto it = variables.find(name);
     if (it != variables.end())
         return it->second.realValue;

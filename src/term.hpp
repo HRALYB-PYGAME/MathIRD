@@ -12,18 +12,22 @@ class Packet;
 class Term : public Insightable{
 private:
     std::unique_ptr<Node> condition;
+    std::unique_ptr<Node> unlockCondition;
     std::vector<Expression> expressions;
     std::set<std::string> dependencies;
     std::set<std::string> inputs;
     std::set<std::string> outputs;
     std::set<std::string> blockers;
     std::string name;
-    Button* buttonParent;
-    Process* processParent;
+    std::string buttonParent;
+    std::string processParent;
 public:
     Term(std::string name): name(name) {};
 
     void setCondition(std::unique_ptr<Node> condition);
+    // accept rvalue reference to avoid unnecessary copies
+    void setUnlockCondition(std::unique_ptr<Node>&& unlockCondition) { this->unlockCondition = std::move(unlockCondition); };
+    Node& getUnlockCondition() {return *unlockCondition;};
     void addExpression(Expression expression);
     VariableChanges simulate(GameState& gameState);
     void updateDependencies();
@@ -43,10 +47,11 @@ public:
     std::set<std::string>& getBlockers()     {return blockers;};
     const std::vector<Expression>& getExpressions() const;
     std::string getName() {return name;};
-    Button& getParentButton() {return *buttonParent;};
-    Process& getParentProcess() {return *processParent;};
-    void setParent(Button& ref) {buttonParent = &ref;};
-    void setParent(Process& ref) {processParent = &ref;};
+    Button* getParentButtonPtr() const { return Defs::getButton(buttonParent); };
+    Button& getParentButton() {return *Defs::getButton(buttonParent);};
+    Process& getParentProcess() {return *Defs::getProcess(processParent);};
+    void setButtonParent(std::string name) {buttonParent = name;};
+    void setProcessParent(std::string name) {processParent = name;};
 
     void bind();
 };

@@ -193,7 +193,7 @@ int main(int argc, char** argv){
     // var to btn
     //return 0;
 
-    InitWindow(800, 450, "MathIRD");
+    InitWindow(1600, 900, "MathIRD");
     Vector2 cursor = { 100, 100 };
     auto color = BLACK;
 
@@ -202,22 +202,32 @@ int main(int argc, char** argv){
     Defs::loadVariables("assets/variables", linkerMap);
     
     Defs::loadButtons("assets/buttons");
+
+    Defs::loadProcesses("assets/processes");
     
     Defs::linkVariableHomeButtons(linkerMap);
 
-    Defs::loadProcesses("assets/processes");
-
-    LOG("loaded binding is next");
+    std::cout << "loaded binding is next\n";
     Defs::bind();
 
+    // diagnostic: inspect buttons stored in Defs
+    std::cout << "Inspecting buttons after bind:\n";
+    for(auto& [name, btn] : Defs::btns){
+        std::cout << "  Button '" << name << "' at " << &btn << " name='" << btn.getName() << "'\n";
+        
+    }
+
+    std::cout << "about to construct GameState object\n";
     GameState gameState;
+    std::cout << "GameState constructed, now calling init()\n";
     gameState.init();
+    std::cout << "GameState initialized successfully\n";
 
     //return 0;
 
     lastFrameTime = Clock::now();
 
-    SetTargetFPS(60);
+    SetTargetFPS(600);
     while (!WindowShouldClose()) {
         gameState.addSecondsToInGameTime(durationToSeconds(Clock::now()-lastFrameTime)/5);
         lastFrameTime = Clock::now();
@@ -230,6 +240,8 @@ int main(int argc, char** argv){
         updatePackets(gameState);
         updateProcesses(gameState);
         drawPackets(gameState);
+
+        DrawFPS(10, 10);
 
         EndDrawing();
     }

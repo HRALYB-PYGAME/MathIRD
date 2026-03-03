@@ -113,7 +113,7 @@ void Defs::loadButtons(std::string path){
             Log::warn("Missing field \"displayStates\"");
         }
 
-        LOG("button loading, displayStates");
+        std::cout << "button loading, displayStates\n";
 
         auto& jp = j["position"];
         button.setPosition(jp.value("row", 0), jp.value("col", 0));
@@ -127,7 +127,12 @@ void Defs::loadButtons(std::string path){
                     Log::error("Missing required field \"terms.name\"");
                 if (!t.contains("expressions"))
                     Log::error("Missing required field \"terms[" + t["name"].dump() + "].expressions\"");
-                Term term(t["name"]);
+                std::string name = t.value("name", "unknown_term");
+                LOG(name);
+                Term term(name);
+
+                LOG("loaded name");
+
                 if (!t.contains("condition"))
                     Log::warn("Missing field \"terms[" + t["name"].dump() + "].condition\" of term, defaulting to \"1\"");
                 Expression condition = construct(tokenize(t.value("condition", "1")));
@@ -135,9 +140,25 @@ void Defs::loadButtons(std::string path){
                     Log::warn("Field \"terms[\"" + t["name"].dump() + "\"].condition is always false");
                 condition.normalize();
                 term.setCondition(std::move(condition.expr));
+
+                LOG("loaded condition");
+
+                if (!t.contains("unlockCondition"))
+                    Log::warn("Missing field \"terms[" + t["name"].dump() + "].unlockCondition\" of term, defaulting to \"1\"");
+                Expression unlockCondition = construct(tokenize(t.value("unlockCondition", "1")));
+                if (unlockCondition.expr->isConstantValue(0))
+                    Log::warn("Field \"terms[\"" + t["name"].dump() + "\"].unlockCondition is always false");
+                unlockCondition.normalize();
+                {
+                    std::unique_ptr<Node> temp = std::move(unlockCondition.expr);
+                    term.setUnlockCondition(std::move(temp));
+                }
+
+                LOG("loaded unlockCondition");
+
                 for(const auto& expr : t["expressions"]){
                     Expression expression = construct(tokenize(expr));
-                    term.addExpression(std::move(expression)); // problem
+                    term.addExpression(std::move(expression));
                 }
                 if (t["expressions"].size() == 0)
                     Log::warnHigh("Unspecified field \"terms[" + t["name"].dump() + "].expressions\"");
@@ -300,7 +321,7 @@ void Defs::loadProcesses(std::string path){
             auto& cond = j["endCondition"];
             Expression condition = construct(tokenize(cond));
             condition.normalize();
-            if (!condition.expr->isConstantValue(0))
+            if (condition.expr->isConstant() && !condition.expr->isConstantValue(0))
                 Log::warnHigh("Field \"endCondition\" is always true");
             process.setEndCondition(std::move(condition.expr));
         }
@@ -308,7 +329,7 @@ void Defs::loadProcesses(std::string path){
             std::string cond = "!(" + j["startCondition"].dump() + ")";
             Expression condition = construct(tokenize(cond));
             condition.normalize();
-            if (!condition.expr->isConstantValue(0))
+            if (condition.expr->isConstant() && !condition.expr->isConstantValue(0))
                 Log::warnHigh("Field \"endCondition\" is always true");
             process.setEndCondition(std::move(condition.expr));
             Log::warn("Missing field \"endCondition\", defaulting to !(startCondition)");
@@ -335,6 +356,18 @@ void Defs::loadProcesses(std::string path){
                 Expression condition = construct(tokenize(t.value("condition", "1")));
                 condition.normalize();
                 term.setCondition(std::move(condition.expr));
+
+                if (!t.contains("unlockCondition"))
+                    Log::warn("Missing field \"terms[" + t["name"].dump() + "].unlockCondition\" of term, defaulting to \"1\"");
+                Expression unlockCondition = construct(tokenize(t.value("unlockCondition", "1")));
+                if (unlockCondition.expr->isConstantValue(0))
+                    Log::warn("Field \"terms[\"" + t["name"].dump() + "\"].unlockCondition is always false");
+                unlockCondition.normalize();
+                {
+                    std::unique_ptr<Node> temp = std::move(unlockCondition.expr);
+                    term.setUnlockCondition(std::move(temp));
+                }
+
                 for(const auto& expr : t["expressions"]){
                     Expression expression = construct(tokenize(expr));
                     term.addExpression(std::move(expression)); // problem
@@ -375,22 +408,52 @@ void Defs::bind(){
     for(auto& [varName, var] : vars){
         var.bind();
     }
+    Log::info("Succesfully binded variables");
     for(auto& [btnName, btn] : btns){
         btn.bind();
     }
+    Log::info("Succesfully binded buttons");
     for(auto& [procName, proc] : procs){
         proc.bind();
     }
+    Log::info("Succesfully binded processes");
 
     for(auto& [btnName, btn] : btns){
         btn.updateTermsSets();
     }
+    Log::info("Succesfully updated buttons term sets");
     
     for(auto& [procName, proc] : procs){
         proc.updateTermsSets();
     }
+    Log::info("Succesfully updated processes term sets");
 
     Log::info("Succesfully binded");
+}
+
+Term* Defs::getTermByPath(std::string path){
+    size_t colonPos = path.find(':');
+    if (colonPos == std::string::npos)
+        return nullptr;
+
+    char prefix = path[0];
+    path = path.substr(colonPos + 1);
+
+    size_t dotPos = path.find('.');
+    if (dotPos == std::string::npos)
+        return nullptr;
+
+    std::string parentName = path.substr(0, dotPos);
+    std::string childName = path.substr(dotPos + 1);
+
+    Insightable* parent = nullptr;
+    if (prefix == 'P') parent = getProcess(parentName);
+    else if (prefix == 'B') parent = getButton(parentName);
+    else return nullptr;
+
+    if (!parent) return nullptr;
+
+    return parent->getTerm(childName);
 }
 
 Insightable* Defs::getTarget(std::string targetPath){

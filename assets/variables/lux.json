@@ -1,0 +1,12 @@
+{
+    "name": "lux",
+    "scoreParams": {
+        "knee": 100,
+        "offset": 0,
+        "polarity": "normal" 
+    },
+    "defaultValue": 100,
+    "homeButton": "luxbtn",
+    "unlockCondition": "1",
+    "type": "D"
+}

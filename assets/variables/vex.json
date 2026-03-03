@@ -1,0 +1,12 @@
+{
+    "name": "vex",
+    "scoreParams": {
+        "knee": 100,
+        "offset": 0,
+        "polarity": "normal" 
+    },
+    "defaultValue": 0,
+    "homeButton": "vexbtn",
+    "unlockCondition": "1",
+    "type": "D"
+}

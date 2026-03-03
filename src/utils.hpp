@@ -25,6 +25,7 @@ class Variable;
 class Button;
 class Process;
 class Insightable;
+class Term;
 
 namespace Log {
     inline static std::string currentFile = "Unknown";
@@ -88,6 +89,7 @@ public:
     static void loadProcesses(std::string path);
 
     static Insightable* getTarget(std::string targetPath);
+    static Term* getTermByPath(std::string path);
 
     static void linkVariableHomeButtons(std::unordered_map<std::string, std::string>&);
     static void bind();

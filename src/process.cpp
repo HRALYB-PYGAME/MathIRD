@@ -19,6 +19,7 @@ bool Process::isEndConditionMet(GameState& gameState) const{
 }
 
 bool Process::isLocked(GameState& gameState) const{
+    std::cout << "checking if process is locked\n";
     for(const auto& term : terms){
         if (!term->isLocked(gameState))
             return false;
@@ -56,9 +57,7 @@ void Process::setInterval(std::unique_ptr<Node> interval){
 
 
 void Process::addTerm(std::unique_ptr<Term> term){
-    term->setParent(*this);
-    //term->updateSets();
-    //term->printSets();
+    term->setProcessParent(name);
     terms.push_back(std::move(term));
 }
 
